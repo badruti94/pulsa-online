@@ -1,0 +1,188 @@
+@baseUrl = http://localhost:3000
+
+### AUTH ===============================================================================================
+### Register
+POST {{baseUrl}}/auth/register HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "Rena Anggraeni",
+  "email": "rena@test.com",
+  "password": "password1"
+}
+### Register verify
+POST {{baseUrl}}/auth/register/verify HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "rena@test.com",
+  "otp": "506402"
+}
+
+### lupa password
+POST {{baseUrl}}/auth/forget-password HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "maudy@test.com"
+}
+
+### forget password: reset
+POST {{baseUrl}}/auth/reset-password HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "maudy@test.com",
+  "otp": "544565",
+  "new_password": "password2"
+}
+
+### login
+# @name login
+POST {{baseUrl}}/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "rena@test.id",
+  "password": "password1"
+}
+
+###
+@token = {{login.response.body.data.token}}
+@refreshToken = {{login.response.body.data.refreshToken}}
+
+### refresh 
+# @name refresh
+POST {{baseUrl}}/auth/refresh HTTP/1.1
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+###
+@token = {{refresh.response.body.data.token}}
+
+### logout
+POST {{baseUrl}}/auth/logout HTTP/1.1
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### ORDER ===============================================================================================
+POST {{baseUrl}}/orders HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "service": "Xl 10.000",
+  "service_code": "XLP10",
+  "amount": 11000,
+  "destination": "081273469051",
+  "product_id": "01e22da1-59cb-4f50-aea5-1c50314543eb"
+}
+
+###
+GET {{baseUrl}}/orders HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+###
+GET {{baseUrl}}/orders/9ab659f3-12c0-41b0-bdfb-863102907d76 HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+### status
+GET {{baseUrl}}/orders/9ab659f3-12c0-41b0-bdfb-863102907d76/status HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+### webhook supplier
+POST {{baseUrl}}/orders/webhook/supplier HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "result": true,
+    "data": [
+        {
+            "trxid": "some1d2",
+            "data": "08980936892",
+            "service": "Xl 25.000",
+            "status": "success",
+            "note": "",
+            "price": 25000
+        }
+    ],
+    "message": "Detail transaksi berhasil didapatkan."
+}
+
+
+###
+POST https://vip-reseller.co.id/api/prepaid HTTP/1.1
+Content-Type: application/json
+
+{
+  "key": "abcd1",
+  "sign": "abcd2",
+  "type": "abcd4",
+  "filter_type": "brand",
+  "filter_value": "XL"
+}
+
+
+### PRODUCT ===============================================================================================
+
+### create product
+# @name createProduct
+POST {{baseUrl}}/products HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Indomie Goreng 4",
+  "description": "ini deskripsi",
+  "category_id": "a2578022-d02c-45fe-804a-cc61209125b8"
+}
+
+### get product
+# @name createProduct
+GET {{baseUrl}}/products?page=1&limit=10&sort=name:asc HTTP/1.1
+
+### update product
+PUT {{baseUrl}}/products/4 HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "Indomie Goreng 4 edit",
+  "description": "ini deskripsi",
+  "price": 3500,
+  "stock": 100
+}
+
+### delete product
+DELETE  {{baseUrl}}/products/2 HTTP/1.1
+
+### get product by id
+GET {{baseUrl}}/products/7 HTTP/1.1
+
+### get services
+GET {{baseUrl}}/products/services/pulsa?no_hp=08980936 HTTP/1.1
+
+###
+POST {{baseUrl}}/file/upload HTTP/1.1
+
+### Upload File Contoh
+POST {{baseUrl}}/file/upload
+Content-Type: multipart/form-data; boundary=BatasFormKu
+
+--BatasFormKu
+Content-Disposition: form-data; name="description"
+
+--BatasFormKu
+Content-Disposition: form-data; name="file"; filename="avatar.png"
+Content-Type: image/png
+
+< ./avatar.png
+--BatasFormKu--
