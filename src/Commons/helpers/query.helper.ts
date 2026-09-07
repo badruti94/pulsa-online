@@ -36,7 +36,9 @@ export function buildListQuery(
     page = 1,
     limit = 10,
     sort = 'created_at:desc',
-    sortMap = {},
+    sortMap = {
+      created_at: 'o.created_at',
+    },
     search,
     searchField,
     searchMap = {},
