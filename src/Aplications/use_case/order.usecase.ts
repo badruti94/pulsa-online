@@ -94,7 +94,7 @@ export class OrderUseCase {
     const order = await this.orderRepository.getByTransactionId(
       webhookDto.data[0].trxid,
     );
-    order.delivered_status = 'success';
+    order.delivered_status = webhookDto.data[0].status;
     await this.orderRepository.update(order.id, order);
 
     this.socket.sendOrderDetail(order.user_id, 'Produk berhasil dikirim');
