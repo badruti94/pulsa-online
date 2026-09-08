@@ -19,6 +19,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { HttpOkDto } from 'src/Aplications/dto';
 import {
   CreateOrderDto,
@@ -146,6 +147,7 @@ export class OrderController {
     return responseOk;
   }
 
+  @SkipThrottle({ short: true, medium: true, long: true })
   @Post('webhook/payment')
   async webhookPayment(@Body() webhookDto: WebhookPaymentDto) {
     const result = await this.orderUseCase.deliverOrder(webhookDto);
@@ -157,6 +159,7 @@ export class OrderController {
     return responseOk;
   }
 
+  @SkipThrottle({ short: true, medium: true, long: true })
   @Post('webhook/supplier')
   async webhookSupplier(@Body() webhookDto: WebhookSupplierDto) {
     const result = await this.orderUseCase.sendStatus(webhookDto);
