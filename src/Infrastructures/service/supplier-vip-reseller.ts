@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import { Supplier } from 'src/Aplications/service/supplier';
@@ -10,6 +10,7 @@ import { SupplierResponse } from 'src/Commons/interface/wallet';
 export class SupplierVipReseller extends Supplier {
   private apiKey: string;
   private sign: string;
+  private url: string = 'https://vip-reseller.co.id/api/prepaid';
 
   constructor(
     private readonly httpService: HttpService,
@@ -22,22 +23,30 @@ export class SupplierVipReseller extends Supplier {
   }
 
   async buy(noHp: string, service: string): Promise<SupplierResponse> {
-    const url = `http://localhost:3002/supplier`;
+    const payload = new URLSearchParams({
+      key: this.apiKey,
+      sign: this.sign,
+      type: 'order',
+      service,
+      data_no: noHp,
+    }).toString();
 
     const { data } = await firstValueFrom(
       this.httpService.post<{
+        result: boolean;
         data: {
-          trxid: 'some1d';
-          status: 'waiting';
+          trxid: string;
+          status: string;
         };
-      }>(url, {
-        key: this.apiKey,
-        sign: this.sign,
-        type: 'order',
-        service,
-        data_no: noHp,
+        message: string;
+      }>(this.url, payload, {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
       }),
     );
+
+    if (!data.result) throw new UnprocessableEntityException(`${data.message}`);
 
     const response: SupplierResponse = {
       transactionId: data.data.trxid,
@@ -49,18 +58,23 @@ export class SupplierVipReseller extends Supplier {
 
   async getStatus(transactionId: string): Promise<string | null> {
     if (!transactionId) return null;
-    const url = `http://localhost:3002/supplier/status`;
+
+    const payload = new URLSearchParams({
+      key: this.apiKey,
+      sign: this.sign,
+      type: 'status',
+      trxid: transactionId,
+    }).toString();
 
     const { data } = await firstValueFrom(
       this.httpService.post<{
         data: {
           status: string;
         }[];
-      }>(url, {
-        key: this.apiKey,
-        sign: this.sign,
-        type: 'status',
-        trxid: transactionId,
+      }>(this.url, payload, {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
       }),
     );
 
@@ -71,8 +85,6 @@ export class SupplierVipReseller extends Supplier {
     brand: string,
     type: string,
   ): Promise<SupplierServicesResponse[]> {
-    const url = 'https://vip-reseller.co.id/api/prepaid';
-
     const payload = new URLSearchParams({
       key: this.apiKey,
       sign: this.sign,
@@ -94,7 +106,7 @@ export class SupplierVipReseller extends Supplier {
           status: string;
           type: string;
         }[];
-      }>(url, payload, {
+      }>(this.url, payload, {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },

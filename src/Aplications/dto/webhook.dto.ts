@@ -16,6 +16,6 @@ export class WebhookSupplierDto {
     status: string;
     note: string;
     price: number;
-  }[];
+  };
   message: string;
 }

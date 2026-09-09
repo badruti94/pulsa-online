@@ -138,7 +138,7 @@ export class OrderController {
     const data = await this.orderUseCase.getStatus(id);
 
     const responseOk: HttpOkDto<{
-      paymentStatus: string;
+      paymentStatus: string | null;
       deliveredStatus: string | null;
     }> = {
       message: 'Status berhasil didapatkan',

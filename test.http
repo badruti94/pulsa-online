@@ -108,13 +108,14 @@ Authorization: Bearer {{token}}
     "data": [
         {
             "trxid": "some1d2",
-            "data": "08980936892",
+            "data": "089812122233",
             "service": "Xl 25.000",
             "status": "success",
             "note": "",
             "price": 25000
         }
     ],
+    "tesss": "data data"
     "message": "Detail transaksi berhasil didapatkan."
 }
 
