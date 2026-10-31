@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('orders')
 export class OrderTypeOrmEntity {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column()
@@ -17,7 +17,7 @@ export class OrderTypeOrmEntity {
   @Column()
   phone_number: string;
 
-  @Column({ type: 'decimal', nullable: true })
+  @Column({ type: 'integer', nullable: true })
   total_payment?: number | undefined;
 
   @Column({ type: 'text', nullable: true })
@@ -41,6 +41,6 @@ export class OrderTypeOrmEntity {
   @Column({ type: 'varchar', nullable: true })
   supplier_trx_id?: string | undefined;
 
-  @Column()
-  created_at: string;
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  created_at: Date;
 }

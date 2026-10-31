@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('categories')
 export class CategoryTypeOrmEntity {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column()
@@ -13,4 +13,7 @@ export class CategoryTypeOrmEntity {
 
   @Column({ type: 'text', nullable: true })
   description: string | undefined;
+
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  created_at: Date;
 }

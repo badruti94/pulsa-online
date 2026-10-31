@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('users')
 export class UserTypeOrmEntity {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column()
@@ -16,4 +16,7 @@ export class UserTypeOrmEntity {
 
   @Column({ default: 'user' })
   role: string;
+
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  created_at: Date;
 }

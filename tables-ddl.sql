@@ -18,7 +18,10 @@ CREATE TABLE users (
     )
 );
 
-CREATE TABLE refresh_token (refresh_token TEXT NOT NULL);
+CREATE TABLE refresh_token (
+    refresh_token TEXT NOT NULL,
+    PRIMARY KEY (refresh_token)
+);
 
 CREATE TABLE categories (
     id uuid DEFAULT gen_random_uuid (),

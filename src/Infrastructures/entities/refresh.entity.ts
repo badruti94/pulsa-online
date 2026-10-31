@@ -1,7 +1,7 @@
-import { Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('refresh_token')
 export class RefreshTypeOrmEntity {
-  @PrimaryGeneratedColumn()
+  @PrimaryColumn()
   refresh_token: string;
 }
