@@ -3,7 +3,7 @@
 Backend API untuk pemesanan produk digital (pulsa, paket data, dan produk sejenis) dengan alur order, pembayaran, dan pengiriman ke supplier.
 
 > **Status: proyek portofolio / belajar, bukan aplikasi produksi.**
-> Repo ini hanya berisi backend API. Frontend ada di repo https://github.com/badruti94/pulsa-online-fe
+> Repo ini hanya berisi backend API. Frontend ada di repo https://github.com/badruti94/pulsa-online-fe.
 > Alur pembayaran dan supplier ditulis sebagai integrasi webhook, tetapi penyedia yang dipakai saat pengembangan sudah tidak aktif. Kode webhook dan logika order tetap bisa dibaca dan diuji secara lokal dengan data dummy.
 
 ## Fitur utama
