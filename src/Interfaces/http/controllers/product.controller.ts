@@ -9,7 +9,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { HttpOkDto } from 'src/Aplications/dto';
-import { HttpOkProductsResponDto } from 'src/Aplications/dto/product.dto';
+import { HttpOkProductsResponseDto } from 'src/Aplications/dto/product.dto';
 import { ProductUseCase } from 'src/Aplications/use_case/product.usecase';
 import { Roles } from 'src/Commons/decorators/roles.decorator';
 import { SupplierServicesResponse } from 'src/Commons/interface/supplier';
@@ -29,7 +29,7 @@ export class ProductController {
   @Get('')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Mengambil daftar produk' })
-  @ApiOkResponse({ type: HttpOkProductsResponDto })
+  @ApiOkResponse({ type: HttpOkProductsResponseDto })
   @ApiBadRequestResponse({ description: 'Validasi gagal' })
   @ApiInternalServerErrorResponse({ description: 'Ada kesalahan di server' })
   @ApiQuery({ name: 'phone_number', example: '089812135487' })

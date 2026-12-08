@@ -1,7 +1,11 @@
+import { randomUUID } from 'crypto';
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { AbstractUserRepository } from 'src/Domains/repositories/user.repository';
@@ -39,12 +43,71 @@ export class AuthUseCase {
     @Inject('OTP_SERVICE') private readonly client: ClientProxy,
   ) {}
 
+  private readonly otpMaxAttempts = 5;
+  private readonly otpAttemptTtl = 15 * 60 * 1000;
+  private readonly otpSendLimit = 5;
+  private readonly otpSendTtl = 60 * 60 * 1000;
+
+  private readonly logger = new Logger(AuthUseCase.name);
+
+  private sendOtpToQueue(email: string, otp: string): void {
+    try {
+      this.client.emit('otp.email', { email, otp });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'penyebab tidak diketahui';
+      this.logger.warn(
+        `Gagal mengirim OTP ke queue untuk ${email}: ${message}. OTP tetap tersimpan di Redis dan log.`,
+      );
+    }
+  }
+
+  private otpLockedMessage() {
+    return 'terlalu banyak percobaan OTP yang salah, minta kode baru beberapa saat lagi';
+  }
+
+  private async ensureOtpNotLocked(email: string): Promise<void> {
+    const count =
+      Number(await this.cacheManager.get<number>(`otp:failed:${email}`)) || 0;
+    if (count >= this.otpMaxAttempts)
+      throw new HttpException(
+        this.otpLockedMessage(),
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+  }
+
+  private async recordWrongOtp(email: string): Promise<void> {
+    const key = `otp:failed:${email}`;
+    const count = (Number(await this.cacheManager.get<number>(key)) || 0) + 1;
+    await this.cacheManager.set(key, count, this.otpAttemptTtl);
+    if (count >= this.otpMaxAttempts)
+      throw new HttpException(
+        this.otpLockedMessage(),
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+  }
+
+  private async clearWrongOtp(email: string): Promise<void> {
+    await this.cacheManager.del(`otp:failed:${email}`);
+  }
+
+  private async countOtpSends(email: string): Promise<void> {
+    const key = `otp:sent:${email}`;
+    const count = (Number(await this.cacheManager.get<number>(key)) || 0) + 1;
+    if (count > this.otpSendLimit)
+      throw new HttpException(
+        'permintaan OTP untuk email ini terlalu sering, coba lagi nanti',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    await this.cacheManager.set(key, count, this.otpSendTtl);
+  }
+
   generateToken(user: User) {
     return this.jwtService.sign({ sub: user.id, role: user.role });
   }
-  genererateRefreshToken(user: User) {
+  genererateRefreshToken(owner: { id: string; role: string }) {
     return this.jwtService.sign(
-      { sub: user.id, role: user.role },
+      { sub: owner.id, role: owner.role, jti: randomUUID() },
       {
         secret: this.configService.get<string>('REFRESH_TOKEN_SECRET'),
         expiresIn: this.configService.get<StringValue>(
@@ -55,10 +118,20 @@ export class AuthUseCase {
     );
   }
 
+  private refreshTokenExpiry(refreshToken: string): Date {
+    const payload = this.jwtService.decode<{ exp?: number } | null>(
+      refreshToken,
+    );
+
+    if (payload?.exp) return new Date(payload.exp * 1000);
+    return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  }
+
   async register(registerDto: RegisterDto) {
     const user = new User();
     Object.assign(user, registerDto);
 
+    await this.countOtpSends(registerDto.email);
     await this.userRepository.verifyUserByEmail(registerDto.email);
     user.password = this.passwordHash.hash(user.password);
     user.role = 'user';
@@ -72,8 +145,9 @@ export class AuthUseCase {
       },
       5 * 60 * 1000,
     );
+    await this.clearWrongOtp(user.email);
 
-    this.client.emit('otp.email', { email: user.email, otp });
+    this.sendOtpToQueue(user.email, otp);
     return { message: 'OTP Sent. Please check email' };
   }
 
@@ -84,7 +158,12 @@ export class AuthUseCase {
     const token = this.generateToken(user);
     const refreshToken = this.genererateRefreshToken(user);
 
-    await this.refreshRepository.add(refreshToken);
+    await this.refreshRepository.add(
+      refreshToken,
+      this.refreshTokenExpiry(refreshToken),
+    );
+
+    void this.refreshRepository.removeExpired().catch(() => undefined);
 
     const loginReponseDto = new LoginResponseDto({
       ...user,
@@ -97,8 +176,6 @@ export class AuthUseCase {
   async refresh(refreshDto: RefreshDto) {
     let payload: JwtPayload;
     try {
-      await this.refreshRepository.verify(refreshDto.refreshToken);
-
       const secret = this.configService.get<string>('REFRESH_TOKEN_SECRET');
       payload = this.jwtService.verify(refreshDto.refreshToken, {
         secret,
@@ -108,46 +185,83 @@ export class AuthUseCase {
         error instanceof Error ? error.message : 'Invalid refresh token';
       throw new UnauthorizedException('Invalid refresh token', errorMessage);
     }
+
+    await this.refreshRepository.verify(refreshDto.refreshToken);
+
     const token = this.jwtService.sign({
       sub: payload.sub,
       role: payload.role,
     });
-    return { token };
+
+    await this.refreshRepository.delete(refreshDto.refreshToken);
+
+    const refreshToken = this.genererateRefreshToken({
+      id: payload.sub,
+      role: payload.role,
+    });
+    await this.refreshRepository.add(
+      refreshToken,
+      this.refreshTokenExpiry(refreshToken),
+    );
+
+    return { token, refreshToken };
   }
 
   async verifyRegister(verifyRegisterDto: VerifyRegisterDto) {
+    await this.ensureOtpNotLocked(verifyRegisterDto.email);
+
     const data = await this.cacheManager.get<{ user: User; otp: string }>(
       `otp:register:${verifyRegisterDto.email}`,
     );
-    if (data?.otp !== verifyRegisterDto.otp)
+    if (data?.otp !== verifyRegisterDto.otp) {
+      await this.recordWrongOtp(verifyRegisterDto.email);
       throw new UnauthorizedException('wrong otp');
+    }
     await this.cacheManager.del(`otp:register:${verifyRegisterDto.email}`);
+    await this.clearWrongOtp(verifyRegisterDto.email);
 
     const user = await this.userRepository.create(data.user);
     return new VerifyRegisterResponseDto(user);
   }
 
   async requestForgotPassword(forgetPasswordDto: ForgetPasswordDto) {
-    const user = await this.userRepository.getByEmail(forgetPasswordDto.email);
+    await this.countOtpSends(forgetPasswordDto.email);
+
+    let user: User | null = null;
+    try {
+      user = await this.userRepository.getByEmail(forgetPasswordDto.email);
+    } catch {
+      this.logger.warn(
+        `Permintaan reset password untuk email yang tidak terdaftar: ${forgetPasswordDto.email}`,
+      );
+    }
+
+    if (!user) return { message: 'OTP Sent. Please check email' };
+
     const otp = generateOtp();
     await this.cacheManager.set(
       `otp:forgot:${user.email}`,
       { otp },
       5 * 60 * 1000,
     );
+    await this.clearWrongOtp(user.email);
 
-    this.client.emit('otp.email', { email: user.email, otp });
+    this.sendOtpToQueue(user.email, otp);
     return { message: 'OTP Sent. Please check email' };
   }
 
   async resetPassword(resetPassword: ResetPasswordDto) {
+    await this.ensureOtpNotLocked(resetPassword.email);
+
     const data = await this.cacheManager.get<{ otp: string }>(
       `otp:forgot:${resetPassword.email}`,
     );
     if (!data) throw new UnauthorizedException('OTP expired or invalid');
 
-    if (data.otp !== resetPassword.otp)
+    if (data.otp !== resetPassword.otp) {
+      await this.recordWrongOtp(resetPassword.email);
       throw new BadRequestException('Invalid OTP');
+    }
 
     const passwordHash = this.passwordHash.hash(resetPassword.new_password);
     await this.userRepository.updatePasswordByEmail(
@@ -155,6 +269,7 @@ export class AuthUseCase {
       passwordHash,
     );
     await this.cacheManager.del(`otp:forgot:${resetPassword.email}`);
+    await this.clearWrongOtp(resetPassword.email);
 
     return { message: 'Password updated successfully' };
   }

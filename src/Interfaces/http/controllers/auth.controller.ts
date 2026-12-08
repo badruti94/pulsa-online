@@ -43,6 +43,7 @@ import {
 export class AuthController {
   constructor(private readonly authUseCase: AuthUseCase) {}
 
+  @Throttle({ long: { limit: 10, ttl: 600000 } })
   @Post('register')
   @ApiOperation({ summary: 'Melakukan registrasi pengguna baru' })
   @ApiOkResponse({
@@ -60,14 +61,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async register(@Body() registerDto: RegisterDto) {
     const result = await this.authUseCase.register(registerDto);
-    const responsOk: HttpOkDto<null> = {
+    const okResponse: HttpOkDto<null> = {
       message: result.message,
       data: null,
     };
 
-    return responsOk;
+    return okResponse;
   }
 
+  @Throttle({ long: { limit: 20, ttl: 600000 } })
   @Post('register/verify')
   @ApiOperation({ summary: 'Verifikasi register' })
   @ApiCreatedResponse({
@@ -79,12 +81,12 @@ export class AuthController {
   @UsePipes(new ZodValidationPipe(verifyRegisterSchema))
   async verifyRegister(@Body() verifyRegister: VerifyRegisterDto) {
     const data = await this.authUseCase.verifyRegister(verifyRegister);
-    const responsOk: HttpOkDto<VerifyRegisterResponseDto> = {
+    const okResponse: HttpOkDto<VerifyRegisterResponseDto> = {
       message: 'User berhasil registrasi',
       data,
     };
 
-    return responsOk;
+    return okResponse;
   }
 
   @Throttle({ long: { limit: 20, ttl: 600000 } })
@@ -100,12 +102,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDto: LoginDto) {
     const data = await this.authUseCase.login(loginDto);
-    const responsOk: HttpOkDto<LoginResponseDto> = {
+    const okResponse: HttpOkDto<LoginResponseDto> = {
       message: 'User berhasil login',
       data,
     };
 
-    return responsOk;
+    return okResponse;
   }
 
   @Throttle({ long: { limit: 20, ttl: 600000 } })
@@ -121,14 +123,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async refresh(@Body() refreshDto: RefreshDto) {
     const data = await this.authUseCase.refresh(refreshDto);
-    const responsOk: HttpOkDto<{ token: string }> = {
+    const okResponse: HttpOkDto<{ token: string; refreshToken: string }> = {
       message: 'Token baru berhasil dibuat',
-      data: { token: data.token },
+      data: { token: data.token, refreshToken: data.refreshToken },
     };
 
-    return responsOk;
+    return okResponse;
   }
 
+  @Throttle({ long: { limit: 5, ttl: 600000 } })
   @Post('forget-password')
   @ApiOperation({
     summary: 'Melakukan permintaan reset password karena lupa password',
@@ -149,14 +152,15 @@ export class AuthController {
   async forgetPassword(@Body() forgotPasswordDto: ForgetPasswordDto) {
     const result =
       await this.authUseCase.requestForgotPassword(forgotPasswordDto);
-    const responsOk: HttpOkDto<null> = {
+    const okResponse: HttpOkDto<null> = {
       message: result.message,
       data: null,
     };
 
-    return responsOk;
+    return okResponse;
   }
 
+  @Throttle({ long: { limit: 10, ttl: 600000 } })
   @Post('reset-password')
   @ApiOperation({ summary: 'Melakukan reset password' })
   @ApiOkResponse({
@@ -174,12 +178,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async resetPassword(@Body() resetPassword: ResetPasswordDto) {
     const result = await this.authUseCase.resetPassword(resetPassword);
-    const responsOk: HttpOkDto<null> = {
+    const okResponse: HttpOkDto<null> = {
       message: result.message,
       data: null,
     };
 
-    return responsOk;
+    return okResponse;
   }
 
   @Post('logout')
@@ -199,11 +203,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async logout(@Body() refreshDto: RefreshDto) {
     const result = await this.authUseCase.logout(refreshDto);
-    const responsOk: HttpOkDto<null> = {
+    const okResponse: HttpOkDto<null> = {
       message: result.message,
       data: null,
     };
 
-    return responsOk;
+    return okResponse;
   }
 }

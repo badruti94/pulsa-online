@@ -9,9 +9,6 @@ export class CreateOrderDto {
   @ApiProperty({ description: 'Kode Produk', example: 'XLP25' })
   product_code: string;
 
-  @ApiProperty({ description: 'Harga', example: 25223 })
-  amount: number;
-
   @ApiProperty({
     description: 'No HP dari pemesan',
     example: '089812314433',

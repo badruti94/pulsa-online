@@ -93,6 +93,7 @@ export class VerifyRegisterResponseDto {
 
 export class RefreshResponseDto {
   token: string;
+  refreshToken: string;
 }
 
 export class HttpOkVerifyRegisterResponseDto {
@@ -136,6 +137,8 @@ export class HttpOkRefreshResponseDto {
     example: {
       token:
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEuInJvbGUiOiJhZG1pbiIsIalhdCI6MTc4NzgxMjD3MCwiZXhwIjoxNzg3ODE2MjcwfQ.MX2Xf8UR4BGmhWh2u2J-6JlzYlMROWjsYq_JOHSD2H8',
+      refreshToken:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInJvbGUiOiJhZG1pbiIsImlhdAI6MTc4NzhuMjczNSwiZXhwIjoxNzh4NDE3NTM1fQ.9liwKyjOj1Aa1muzf3niWicpywd7TFiUNIoWLn0GXXU',
     },
   })
   data: RefreshResponseDto;

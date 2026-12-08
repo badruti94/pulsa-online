@@ -13,7 +13,7 @@ import { OrderQueryParams } from 'src/Commons/dtos/query-params.dto';
 export class OrderRepository extends AbstractOrderRepository {
   constructor(
     @InjectRepository(OrderTypeOrmEntity)
-    private readonly orderModul: Repository<OrderTypeOrmEntity>,
+    private readonly orderModel: Repository<OrderTypeOrmEntity>,
     private readonly dataSource: DataSource,
   ) {
     super();
@@ -50,8 +50,32 @@ export class OrderRepository extends AbstractOrderRepository {
     const orderEntity = new OrderTypeOrmEntity();
     Object.assign(orderEntity, order);
 
-    const updated = await this.orderModul.update({ id }, orderEntity);
+    const updated = await this.orderModel.update({ id }, orderEntity);
     if (!updated.affected) throw new Error('update order gagal');
+  }
+
+  async claimForSend(id: string, maxAttempts = 3): Promise<boolean> {
+    const result = await this.orderModel
+      .createQueryBuilder()
+      .update(OrderTypeOrmEntity)
+      .set({
+        delivered_status: 'processing',
+        delivered_attempts: () => 'COALESCE(delivered_attempts, 0) + 1',
+      })
+      .where('id = :id', { id })
+      .andWhere(
+        "(delivered_status IS NULL OR delivered_status IN ('unsent', 'failed', 'waiting'))",
+      )
+      .andWhere('COALESCE(delivered_attempts, 0) < :maxAttempts', {
+        maxAttempts,
+      })
+      .returning('id')
+      .execute();
+
+    const count =
+      result.affected ?? (Array.isArray(result.raw) ? result.raw.length : 0);
+
+    return count > 0;
   }
 
   async getOrderDetail(id: string): Promise<OrderResult> {
@@ -62,7 +86,7 @@ export class OrderRepository extends AbstractOrderRepository {
     WHERE o.id = $1
     `;
 
-    const products = await this.orderModul.query<OrderResult[]>(sql, [id]);
+    const products = await this.orderModel.query<OrderResult[]>(sql, [id]);
     if (products.length === 0)
       throw new NotFoundException('Order tidak ditemukan');
 
@@ -126,7 +150,7 @@ export class OrderRepository extends AbstractOrderRepository {
 
     const [escapedQuery, params] =
       this.dataSource.driver.escapeQueryWithParameters(itemsSql, replacements);
-    const orders = await this.orderModul.query<OrdersResult[]>(
+    const orders = await this.orderModel.query<OrdersResult[]>(
       escapedQuery,
       params,
     );
@@ -136,7 +160,7 @@ export class OrderRepository extends AbstractOrderRepository {
         finalCountSql,
         replacements,
       );
-    const countRow = await this.orderModul.query<{ count: number }[]>(
+    const countRow = await this.orderModel.query<{ count: number }[]>(
       escapedQueryCount,
       paramsCount,
     );
@@ -158,14 +182,14 @@ export class OrderRepository extends AbstractOrderRepository {
   }
 
   async getById(id: string): Promise<Order> {
-    const orderEntity = await this.orderModul.findOneBy({ id });
+    const orderEntity = await this.orderModel.findOneBy({ id });
     if (!orderEntity) throw new NotFoundException('Order tidak ditemukan');
 
     return Object.assign(new Order(), orderEntity);
   }
 
   async getByTransactionId(transactionId: string): Promise<Order> {
-    const orderEntity = await this.orderModul.findOneBy({
+    const orderEntity = await this.orderModel.findOneBy({
       supplier_trx_id: transactionId,
     });
     if (!orderEntity) throw new NotFoundException('Order tidak ditemukan');

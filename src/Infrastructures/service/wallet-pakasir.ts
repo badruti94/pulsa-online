@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { Injectable } from '@nestjs/common';
+import { BadGatewayException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import { Wallet } from 'src/Aplications/service/wallet';
@@ -9,6 +9,7 @@ import { WalletResponse } from 'src/Commons/interface/wallet';
 export class WalletPakasir extends Wallet {
   private slug: string;
   private api_key: string;
+  private baseUrl: string;
 
   constructor(
     private readonly httpService: HttpService,
@@ -18,10 +19,14 @@ export class WalletPakasir extends Wallet {
 
     this.slug = configService.get<string>('PROJECT_SLUG') as string;
     this.api_key = configService.get<string>('API_KEY') as string;
+    this.baseUrl = (
+      configService.get<string>('PAKASIR_BASE_URL') ??
+      'https://app.pakasir.com/api'
+    ).replace(/\/+$/, '');
   }
 
   async getPayment(orderId: string, amount: number): Promise<WalletResponse> {
-    const url = `https://app.pakasir.com/api/transactioncreate/qris`;
+    const url = `${this.baseUrl}/transactioncreate/qris`;
 
     const { data } = await firstValueFrom(
       this.httpService.post<{
@@ -48,16 +53,23 @@ export class WalletPakasir extends Wallet {
   }
 
   async getPaymentStatus(orderId: string, amount: number): Promise<string> {
-    const url = `https://app.pakasir.com/api/transactiondetail?project=${this.slug}&amount=${amount}&order_id=${orderId}&api_key=${this.api_key}`;
+    try {
+      const { data } = await firstValueFrom(
+        this.httpService.get<{
+          transaction: {
+            status: string;
+          };
+        }>(`${this.baseUrl}/transactiondetail`, {
+          params: { project: this.slug, amount, order_id: orderId },
+          headers: { 'x-api-key': this.api_key },
+        }),
+      );
 
-    const { data } = await firstValueFrom(
-      this.httpService.get<{
-        transaction: {
-          status: string;
-        };
-      }>(url),
-    );
-
-    return data.transaction.status;
+      return data.transaction.status;
+    } catch {
+      throw new BadGatewayException(
+        'Gagal memeriksa status pembayaran ke penyimpanan pembayaran',
+      );
+    }
   }
 }

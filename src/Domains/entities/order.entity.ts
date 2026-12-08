@@ -9,6 +9,7 @@ export class Order {
   expired_at: string | null;
   payment_status: string | null;
   delivered_status: string | null;
+  delivered_attempts: number | null;
   user_id: string;
   category_id: string;
   supplier_trx_id: string | null;

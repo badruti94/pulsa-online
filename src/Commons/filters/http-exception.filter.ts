@@ -11,6 +11,14 @@ import { RequestWithRequestId } from '../interface/http';
 import { Logger } from 'winston';
 import { Response } from 'express';
 
+function maskDigits(url: string | undefined): string | undefined {
+  if (!url) return url;
+  return url.replace(
+    /\d{8,}/g,
+    (digits) => `${digits.slice(0, 4)}****${digits.slice(-2)}`,
+  );
+}
+
 @Catch()
 export class HttExceptionfilter implements ExceptionFilter {
   constructor(
@@ -47,7 +55,7 @@ export class HttExceptionfilter implements ExceptionFilter {
       errorName,
       statusCode: status,
       method: request.method,
-      path: request.originalUrl,
+      path: maskDigits(request.originalUrl),
       message,
       stack,
     });
@@ -55,7 +63,7 @@ export class HttExceptionfilter implements ExceptionFilter {
     response.status(status).json({
       success: false,
       statusCode: status,
-      path: request.url,
+      path: maskDigits(request.url),
       timestamp: new Date().toISOString(),
       error:
         typeof exceptionResponses === 'object'

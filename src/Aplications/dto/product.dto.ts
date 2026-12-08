@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { SupplierServicesResponse } from 'src/Commons/interface/supplier';
 
-export class HttpOkProductsResponDto {
+export class HttpOkProductsResponseDto {
   @ApiProperty({ example: 'Daftar produk berhasil didapatkan' })
   message: string;
 

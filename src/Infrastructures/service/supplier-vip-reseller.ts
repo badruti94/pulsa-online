@@ -10,7 +10,7 @@ import { SupplierResponse } from 'src/Commons/interface/wallet';
 export class SupplierVipReseller extends Supplier {
   private apiKey: string;
   private sign: string;
-  private url: string = 'https://vip-reseller.co.id/api/prepaid';
+  private url: string;
 
   constructor(
     private readonly httpService: HttpService,
@@ -20,6 +20,9 @@ export class SupplierVipReseller extends Supplier {
 
     this.apiKey = configService.get<string>('SUPPLIER_API_KEY') as string;
     this.sign = configService.get<string>('SUPPLIER_SIGN') as string;
+    this.url =
+      configService.get<string>('SUPPLIER_URL') ??
+      'https://vip-reseller.co.id/api/prepaid';
   }
 
   async buy(noHp: string, service: string): Promise<SupplierResponse> {

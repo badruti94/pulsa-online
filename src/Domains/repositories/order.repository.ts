@@ -15,6 +15,7 @@ export abstract class AbstractOrderRepository {
     entityManager: EntityManager,
   ): Promise<void>;
   abstract update(id: string, order: Order): Promise<void>;
+  abstract claimForSend(id: string, maxAttempts?: number): Promise<boolean>;
   abstract getOrderDetail(id: string): Promise<OrderResult>;
   abstract getById(id: string): Promise<Order>;
   abstract getByTransactionId(transactionId: string): Promise<Order>;

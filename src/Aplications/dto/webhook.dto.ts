@@ -7,15 +7,17 @@ export class WebhookPaymentDto {
   completed_at: string;
 }
 
+export interface SupplierWebhookItem {
+  trxid: string;
+  data: string;
+  service: string;
+  status: string;
+  note: string;
+  price: number;
+}
+
 export class WebhookSupplierDto {
   result: string;
-  data: {
-    trxid: string;
-    data: string;
-    service: string;
-    status: string;
-    note: string;
-    price: number;
-  };
+  data: SupplierWebhookItem | SupplierWebhookItem[];
   message: string;
 }

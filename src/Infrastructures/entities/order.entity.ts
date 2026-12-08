@@ -32,6 +32,9 @@ export class OrderTypeOrmEntity {
   @Column({ type: 'varchar', nullable: true })
   delivered_status?: string | undefined;
 
+  @Column({ type: 'integer', nullable: true })
+  delivered_attempts?: number | undefined;
+
   @Column()
   user_id: string;
 

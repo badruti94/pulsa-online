@@ -4,6 +4,13 @@ import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { RequestWithRequestId } from 'src/Commons/interface/http';
 import { Logger } from 'winston';
 
+function maskDigits(url: string): string {
+  return url.replace(
+    /\d{8,}/g,
+    (digits) => `${digits.slice(0, 4)}****${digits.slice(-2)}`,
+  );
+}
+
 @Injectable()
 export class LoggerMiddleware implements NestMiddleware {
   constructor(
@@ -23,7 +30,7 @@ export class LoggerMiddleware implements NestMiddleware {
         durationMs: responseTime,
         requestId: req.requestId,
         method,
-        path: originalUrl,
+        path: maskDigits(originalUrl),
       });
     });
 
