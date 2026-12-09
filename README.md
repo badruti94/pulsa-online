@@ -6,6 +6,25 @@ Backend API untuk pemesanan produk digital (pulsa, paket data, dan produk sejeni
 > Repo ini hanya berisi backend API. Frontend ada di repo https://github.com/badruti94/pulsa-online-fe.
 > Alur pembayaran dan supplier ditulis sebagai integrasi webhook, tetapi penyedia yang dipakai saat pengembangan sudah tidak aktif. Kode webhook dan logika order tetap bisa dibaca dan diuji secara lokal dengan data dummy.
 
+## Demo live
+
+| Bagian | URL |
+| --- | --- |
+| Frontend (Vercel) | https://pulsa-online-fe.vercel.app/ |
+| Backend yang dipakai demo | https://pulsa-online.sapaai.prod.page |
+| Payment simulator | https://payment-simulator-toko-buku-2-alm1.vercel.app/ |
+| Halaman portofolio | https://badruti94.github.io/ |
+
+Catatan demo:
+
+- Backend di-hosting di blitz.cloud dan ikut tidur kalau tidak ada trafik. Request pertama
+  setelah idle bisa lambat atau membalas `503` sampai halamannya dibuka di browser.
+- Pembayaran di demo memakai payment simulator sendiri (repo `payment-simulator-toko-buku-2`),
+  diarahkan lewat `PAYMENT_SIMULATOR_URL` dengan `PAYMENT_SIMULATOR_PROJECT=pulsa-online`.
+  Simulator itu meniru API QRIS + webhook penyedia asli, jadi alur order -> QR -> webhook ->
+  status `completed` tetap bisa dijalankan utuh tanpa akun gateway sungguhan.
+
+
 ## Fitur utama
 
 - **Auth:** register, verifikasi register, login, refresh token, lupa password, reset password, logout. Autentikasi JWT dengan Passport, password di-hash dengan bcrypt, dan guard berbasis role (`admin` / `user`).
