@@ -20,6 +20,7 @@ CREATE TABLE users (
 
 CREATE TABLE refresh_token (
     refresh_token TEXT NOT NULL,
+    expired_at timestamp with time zone,
     PRIMARY KEY (refresh_token)
 );
 
@@ -46,6 +47,7 @@ CREATE TABLE orders (
     user_id uuid NOT NULL,
     category_id uuid NOT NULL,
     supplier_trx_id VARCHAR(255),
+    delivered_attempts integer NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES users(id),
